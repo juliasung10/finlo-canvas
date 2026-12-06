@@ -17,18 +17,38 @@ header{padding:0 26px}.layout{display:grid;grid-template-columns:250px minmax(0,
 #tools:has(.tilebox){display:block}#tools h2{margin:12px 0 4px}#tools .hint{margin:0 0 16px}.tilebox{display:grid;grid-template-columns:1fr 1fr;gap:9px}#tools .tool{margin:0;display:grid;justify-items:start;gap:8px;padding:10px;min-width:0;font-size:13px}.thumb{height:48px;width:100%;display:grid;place-items:center;background:#12203466;border-radius:6px;color:#b8c9ff}.thumb strong{font-size:23px;letter-spacing:-1px}.thumb svg{width:82%;height:65%}.tinybars,.rows{width:72%;height:65%;display:flex;align-items:flex-end;gap:4px}.tinybars i{flex:1;background:#a6b3ef;border-radius:2px}.rows{display:grid;gap:4px;align-items:stretch}.rows i{background:linear-gradient(90deg,#a2bad3 65%,transparent 65% 73%,#80a8a8 73%);border-radius:2px}.ring{display:block;width:32px;height:32px;border-radius:50%;background:conic-gradient(#b3a5fe 0 45%,#82ccd0 45% 77%,#83a3db 77%);mask:radial-gradient(circle,transparent 45%,black 47%)}.trend svg{height:90px;width:100%;color:var(--ink)}.mixview{display:flex;gap:18px;align-items:center;font-size:13px;line-height:1.7}.mixview .ring{width:65px;height:65px}.primary{background:#becdff;color:#17223a}
 @media(max-width:810px){.layout{grid-template-columns:174px minmax(0,1fr);padding:8px;gap:8px}.layout aside{padding:9px}.tilebox{gap:5px}.board-tools{flex-wrap:wrap}.stage{padding:8px}.sheet{padding:14px}}
 @media(max-width:560px){.layout{grid-template-columns:minmax(0,1fr)}.layout aside{position:static}.tilebox{grid-template-columns:repeat(3,1fr)}.thumb{height:27px}.thumb strong{font-size:17px}.thumb .ring{width:22px;height:22px}.board-tools input{min-width:110px}.selection{flex-wrap:wrap}header{padding:0 12px}}
-</style><header><div class="brand"><svg width="31" height="30" viewBox="0 0 32 30" aria-hidden="true"><path fill="#7196ff" d="M2 25 12 4h7L9 25zm10 0L22 4h7L19 25z"/><path fill="#b4c9ff" d="m22 25 5-10h5l-5 10z"/></svg>finlo<span>Canvas</span></div><div class="card-actions"><button id="marketBtn" hidden>Marketplace</button><button class="primary" id="publishBtn">Publish template</button></div></header><div class="layout"><aside><nav><button data-pane="design">Elements</button><button data-pane="drafts">My drafts</button></nav><div id="tools"></div></aside><main class="work"><div class="bar"><b id="docName"></b><button id="previewBtn">Preview</button></div><div id="surface"></div><div id="status" role="status"></div></main></div><dialog id="modal"><div class="dialog-head"><b id="dialogTitle"></b><button id="closeBtn">Close</button></div><div id="dialogBody"></div></dialog><script>const $=s=>document.querySelector(s);
+.sheet.empty-sheet{min-height:clamp(320px,59vh,740px);display:grid}.sheet.empty-sheet .blocks{display:grid;grid-template-columns:1fr}.block progress{accent-color:var(--ink);width:100%;height:8px;margin-top:12px}@media(min-width:761px){.layout aside{max-height:calc(100vh - 30px);overflow:auto}}</style><header><div class="brand"><svg width="31" height="30" viewBox="0 0 32 30" aria-hidden="true"><path fill="#7196ff" d="M2 25 12 4h7L9 25zm10 0L22 4h7L19 25z"/><path fill="#b4c9ff" d="m22 25 5-10h5l-5 10z"/></svg>finlo<span>Canvas</span></div><div class="card-actions"><button id="marketBtn" hidden>Marketplace</button><button class="primary" id="publishBtn">Publish template</button></div></header><div class="layout"><aside><nav><button data-pane="design">Elements</button><button data-pane="drafts">My drafts</button></nav><div id="tools"></div></aside><main class="work"><div class="bar"><b id="docName"></b><button id="previewBtn">Preview</button></div><div id="surface"></div><div id="status" role="status"></div></main></div><dialog id="modal"><div class="dialog-head"><b id="dialogTitle"></b><button id="closeBtn">Close</button></div><div id="dialogBody"></div></dialog><script>const $=s=>document.querySelector(s);
 const colors={Iris:'#7254c6',Ocean:'#247b87',Coral:'#be6354',Graphite:'#49485a'};
-const kinds={metric:'Metric',chart:'Bar chart',table:'Expense table',line:'Line chart',mix:'Spending mix',note:'Text'};
+const kinds={metric:'Metric',chart:'Bar chart',table:'Expense table',line:'Line chart',mix:'Spending mix',note:'Text',goal:'Savings goal',flow:'Cash flow',margin:'Profit margin',invoices:'Invoice tracker',budget:'Budget usage',variance:'Budget variance'};
 const industryNames=['Creative','Construction','Beauty','Retail'];
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
-const sample=()=>({id:uid(),title:'Studio overview',industry:'Creative',theme:'Iris',blocks:[{kind:'metric',label:'Monthly revenue'},{kind:'metric',label:'Operating costs'},{kind:'chart',label:'Revenue trend'},{kind:'table',label:'Expense breakdown'}]});
+const sample=()=>({id:uid(),title:'Untitled template',industry:'Creative',theme:'Iris',blocks:[]});
 let docs;try{docs=JSON.parse(localStorage.finloCanvasDrafts||'[]')}catch{}if(!Array.isArray(docs)||!docs.length)docs=[sample()];
 let doc=docs.find(d=>d.id===localStorage.finloCanvasActive)||docs[0],selected=-1,pane='design',market=false,entries=[],view=0;
+const demoStart = new URLSearchParams(location.search).has('demo');
+if ((demoStart || !localStorage.finloBlankBoardVersion) && doc.blocks.length) {
+ doc=docs.find(d=>d.title==='Untitled template' && d.blocks.length===0) || sample();
+ if(!docs.includes(doc)) docs.push(doc);
+}
+localStorage.finloBlankBoardVersion='1';
 function save(){try{localStorage.finloCanvasDrafts=JSON.stringify(docs);localStorage.finloCanvasActive=doc.id;$('#status').textContent='Draft saved on this device'}catch{$('#status').textContent='Device storage unavailable. Keep this tab open.'}}
 const bars=[30,47,42,52,49,63,59,71,66,83,78,94];
+const financeElements={
+ goal:{icon:'◒',value:'$7,500',detail:'of $10,000 saved',progress:75},
+ flow:{icon:'⇄',rows:[['Cash in','$24,800'],['Cash out','$16,200'],['Net cash flow','+$8,600']]},
+ margin:{icon:'%',value:'24.5%',detail:'Net profit / revenue'},
+ invoices:{icon:'▤',rows:[['Paid','18'],['Pending','6'],['Overdue','2']]},
+ budget:{icon:'▰',value:'62%',detail:'$6,200 of $10,000 used',progress:62},
+ variance:{icon:'±',value:'$1,250',detail:'Under planned spending'}
+};
+function financePreview(element){
+ if(element.rows)return element.rows.map(([label,value])=>'<div class="line"><span>'+label+'</span><b>'+value+'</b></div>').join('');
+ return '<strong class="number">'+element.value+'</strong><div class="range">'+element.detail+'</div>'+
+ (element.progress?'<progress aria-label="'+element.detail+'" max="100" value="'+element.progress+'"></progress>':'');
+}
 function illustration(k){
+ if(financeElements[k])return '<strong>'+financeElements[k].icon+'</strong>';
  if(k==='line')return '<svg viewBox="0 0 200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62L25 52 46 55 74 34 96 40 120 21 143 31 167 12 182 18 200 4" fill="none" stroke="currentColor" stroke-width="3"/></svg>';
  if(k==='mix')return '<span class="ring"></span>';
  if(k==='metric')return '<strong>42.6k</strong>';
@@ -36,9 +56,9 @@ function illustration(k){
  if(k==='note')return '<strong>Aa</strong>';
  return '<span class="tinybars">'+[32,50,38,65,55,80,95].map(n=>'<i style="height:'+n+'%"></i>').join('')+'</span>';
 }
-function block(b,i,editable){let content=b.kind==='line'?'<div class="trend">'+illustration('line')+'</div><div class="range"><span>Jan</span><span>Dec</span></div>':b.kind==='mix'?'<div class="mixview">'+illustration('mix')+'<span>Operations 45%<br>Materials 32%<br>Other 23%</span></div>':b.kind==='note'?'':b.kind==='metric'?'<strong class="number">'+(i%2?'$18,240':'$42,680')+'</strong>':b.kind==='chart'?'<div class="bars">'+bars.map(n=>'<i style="height:'+n+'%"></i>').join('')+'</div><div class="range"><span>Jan</span><span>Dec</span></div>':['Operations|45%','Materials|32%','Other|23%'].map(x=>'<div class="line"><span>'+x.split('|')[0]+'</span><b>'+x.split('|')[1]+'</b></div>').join('');
+function block(b,i,editable){let content=financeElements[b.kind]?financePreview(financeElements[b.kind]):b.kind==='line'?'<div class="trend">'+illustration('line')+'</div><div class="range"><span>Jan</span><span>Dec</span></div>':b.kind==='mix'?'<div class="mixview">'+illustration('mix')+'<span>Operations 45%<br>Materials 32%<br>Other 23%</span></div>':b.kind==='note'?'':b.kind==='metric'?'<strong class="number">'+(i%2?'$18,240':'$42,680')+'</strong>':b.kind==='chart'?'<div class="bars">'+bars.map(n=>'<i style="height:'+n+'%"></i>').join('')+'</div><div class="range"><span>Jan</span><span>Dec</span></div>':['Operations|45%','Materials|32%','Other|23%'].map(x=>'<div class="line"><span>'+x.split('|')[0]+'</span><b>'+x.split('|')[1]+'</b></div>').join('');
 return '<section class="block '+b.kind+'" '+(editable?'draggable="true" tabindex="0" role="button" aria-label="Edit '+esc(b.label)+'" data-index="'+i+'" data-selected="'+(selected===i)+'"':'')+'><h3>'+esc(b.label)+'</h3>'+content+'</section>'}
-function sheet(d,edit=false){return '<div class="sheet" style="--ink:'+colors[d.theme]+'"><small>'+esc(d.industry)+' / Sample data</small><h1>'+esc(d.title||'Untitled template')+'</h1><div class="blocks">'+d.blocks.map((b,i)=>block(b,i,edit)).join('')+'</div></div>'}
+function sheet(d,edit=false){if(!d.blocks.length && edit)return '<div class="sheet empty-sheet"><div class="blocks"></div></div>';return '<div class="sheet" style="--ink:'+colors[d.theme]+'"><small>'+esc(d.industry)+' / Sample data</small><h1>'+esc(d.title||'Untitled template')+'</h1><div class="blocks">'+d.blocks.map((b,i)=>block(b,i,edit)).join('')+'</div></div>'}
 function surface(){if(market)return;$('#docName').textContent='Design board';$('#surface').innerHTML=inspector()+'<div class="stage">'+sheet(doc,true)+'</div>'}
 function tools(){document.querySelectorAll('[data-pane]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pane===pane));if(pane==='drafts'){$('#tools').innerHTML='<button id="newDoc" class="primary">New template</button>'+docs.map(d=>'<button class="entry" data-doc="'+d.id+'" aria-pressed="'+(d.id===doc.id)+'">'+esc(d.title||'Untitled template')+'</button>').join('');return}
 const tabs='<h2>Elements</h2><p class="hint">Drag a block onto your board.</p>';
