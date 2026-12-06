@@ -40,6 +40,22 @@ header{height:58px;border-width:0 0 1px}.layout{gap:18px}.sheet{border-radius:15
 .board-tools,.selection{border-radius:10px;gap:8px;padding:6px 10px}.board-tools input,.board-tools select,.selection input{background:transparent;color:#eff3fa;padding:6px}.selection{border-color:#b6d2f54d}.selection button,.bar button{padding:6px 10px;font-size:14px}
 .layout nav{margin-bottom:12px}.hint{font-size:13px}.thumb{background:transparent}.thumb strong{font-size:20px}#tools .tool{border-radius:10px;padding:8px;gap:4px}.tool:hover{background:linear-gradient(135deg,#638ba588,#273850ad);border-color:#9ab5ea}.block[data-selected=true]{outline:1px solid #aec3fa;outline-offset:0}.sheet .blocks{gap:12px}.swatch{padding:0;flex:0 0 20px;height:20px;border-radius:50%;box-shadow:none;border:2px solid #192639}.swatch[aria-pressed=true]{outline:1px solid #e0e9ff}
 @media(min-width:561px) and (max-width:850px){.layout{grid-template-columns:195px minmax(0,1fr);gap:10px}.board-tools{flex-wrap:wrap}}
+
+.sale-toast {
+  position: fixed; z-index: 5; top: 72px; right: 16px;
+  width: min(340px, calc(100vw - 32px)); padding: 16px;
+  display: grid; grid-template-columns: 30px 1fr auto; gap: 10px;
+  align-items: start; text-align: left; border-radius: 18px;
+  background: linear-gradient(125deg, #315c68ef, #202b47ed);
+  border: 1px solid #b5e3ff88; box-shadow: inset 0 1px 3px #e6ffff80, 0 12px 40px #090f2244;
+  backdrop-filter: blur(20px); color: #f3f8ff;
+}
+.sale-toast[hidden]{display:none}
+.sale-toast small,.sale-toast strong{display:block}
+.sale-toast small{color:#c1dbe9;margin-bottom:4px}
+.sale-toast span{overflow-wrap:anywhere}
+.sale-toast button{padding:2px 7px}
+.sale-toast i{font-style:normal;color:#bdf5de;font-size:23px}
 </style><header><div class="brand"><svg width="31" height="30" viewBox="0 0 32 30" aria-hidden="true"><path fill="#7196ff" d="M2 25 12 4h7L9 25zm10 0L22 4h7L19 25z"/><path fill="#b4c9ff" d="m22 25 5-10h5l-5 10z"/></svg>finlo<span>Canvas</span></div><div class="card-actions"><button id="marketBtn" hidden>Marketplace</button><button class="primary" id="publishBtn">Publish template</button></div></header><div class="layout"><aside><nav><button data-pane="design">Elements</button><button data-pane="drafts">My drafts</button></nav><div id="tools"></div></aside><main class="work"><div class="bar"><b id="docName"></b><button id="previewBtn">Preview</button></div><div id="surface"></div><div id="status" role="status"></div></main></div><dialog id="modal"><div class="dialog-head"><b id="dialogTitle"></b><button id="closeBtn">Close</button></div><div id="dialogBody"></div></dialog><main id="publishedPage" tabindex="-1"></main><script>const $=s=>document.querySelector(s);
 const colors={Iris:'#7254c6',Ocean:'#247b87',Coral:'#be6354',Graphite:'#49485a'};
 const kinds={metric:'Metric',chart:'Bar chart',table:'Expense table',line:'Line chart',mix:'Spending mix',note:'Text',goal:'Savings goal',flow:'Cash flow',margin:'Profit margin',invoices:'Invoice tracker',budget:'Budget usage',variance:'Budget variance'};
@@ -134,8 +150,19 @@ function templateRoute(){
   if(typeof d.title!=='string'||d.title.length>150||!industryNames.includes(d.industry)||!Object.hasOwn(colors,d.theme)||!Array.isArray(d.blocks)||!d.blocks.length||d.blocks.length>12||!d.blocks.every(b=>b&&Object.hasOwn(kinds,b.kind)&&typeof b.label==='string'&&b.label.length<=60))throw Error();
   const share=new URL(location.href);share.search='?view=shared';share.hash='template='+match[2];
   panel.innerHTML=match[1]==='published'?
-   '<section class="receipt"><div class="success-mark" aria-hidden="true">✓</div><h1>Template published</h1><p>Anyone with the link can open <b>'+esc(d.title)+'</b>.</p><a class="publish-link" href="'+esc(share.href)+'">View template</a> <button id="copyShare">Copy link</button><p><a href="#">Back to editor</a></p></section>':
+   '<section class="receipt"><div class="success-mark" aria-hidden="true">✓</div><h1>Template published</h1><p>Anyone with the link can open <b>'+esc(d.title)+'</b>.</p><a class="publish-link" href="'+esc(share.href)+'">View template</a> <button id="copyShare">Copy link</button><p><button id="demoPurchase">Demo purchase</button></p><aside class="sale-toast" id="saleToast" hidden><i aria-hidden="true">✓</i><span role="status"><small>Demo notification · Just now</small><strong>Template sold</strong><span id="saleMessage"></span></span><button id="dismissSale" aria-label="Dismiss notification">×</button></aside><p><a href="#">Back to editor</a></p></section>':
    sheet(d)+'<p><a href="#">Open editor</a></p>';
+  if ($('#demoPurchase')) {
+    const toast = $('#saleToast');
+    $('#demoPurchase').onclick = () => {
+      toast.hidden = false;
+      $('#saleMessage').textContent = 'A demo buyer purchased “' + d.title + '”.';
+    };
+    $('#dismissSale').onclick = () => {
+      toast.hidden = true;
+      $('#demoPurchase').focus();
+    };
+  }
   if($('#copyShare'))$('#copyShare').onclick=async()=>{try{await navigator.clipboard.writeText(share.href);$('#copyShare').textContent='Link copied'}catch{const input=document.createElement('input');input.value=share.href;panel.querySelector('.receipt').append(input);input.select()}};
  }catch{panel.innerHTML='<h1>This template link could not be opened</h1><a href="#">Back to editor</a>'}
  window.scrollTo(0,0);panel.focus();
