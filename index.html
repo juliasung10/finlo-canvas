@@ -93,7 +93,7 @@ list.push(...[
  ['Jobsite cost tracker','Construction','Ocean','Project budget','Monthly costs','Material costs'],
  ['Shop sales overview','Retail','Coral','Store revenue','Sales by month','Operating costs']
 ].map(([title,industry,theme,m,c,t])=>({title,industry,theme,creator:'Finlo Canvas',blocks:[{kind:'metric',label:m},{kind:'chart',label:c},{kind:'table',label:t}]})));
-entries=list;$('#list').innerHTML=list.length?'<div class="cards">'+list.map((d,i)=>'<button class="listing" data-listing="'+i+'"><span class="mini" style="--ink:'+colors[d.theme]+'">'+bars.slice(-8).map(n=>'<i style="height:'+n+'%"></i>').join('')+'</span><h3>'+esc(d.title)+'</h3><span class="muted">'+esc(d.industry)+' · By '+esc(d.creator)+'</span></button>').join('')+'</div>':'<p>No published templates yet. Publish a draft to add the first listing.</p>'}catch{if(request===view)$('#list').innerHTML='<p>Listings could not load.</p><button id="retry">Retry</button>'}}
+entries=list;const submission=doc.blocks.length&&doc.title.trim()?'<p><a class="publish-link" href="'+esc(marketplaceLink(doc))+'">List current draft on GitHub</a></p>':'';$('#list').innerHTML=list.length?submission+'<div class="cards">'+list.map((d,i)=>'<button class="listing" data-listing="'+i+'"><span class="mini" style="--ink:'+colors[d.theme]+'">'+bars.slice(-8).map(n=>'<i style="height:'+n+'%"></i>').join('')+'</span><h3>'+esc(d.title)+'</h3><span class="muted">'+esc(d.industry)+' · By '+esc(d.creator)+'</span></button>').join('')+'</div>':'<p>No published templates yet. Publish a draft to add the first listing.</p>'}catch{if(request===view)$('#list').innerHTML='<p>Listings could not load.</p><button id="retry">Retry</button>'}}
 $('#closeBtn').onclick=()=>$('#modal').close();$('#marketBtn').onclick=()=>market?editor():gallery();$('#previewBtn').onclick=()=>dialog('Template preview',sheet(doc));
 function marketplaceLink(design){
  const body='<!-- finlo-canvas-v1 -->\n```json\n'+JSON.stringify(design).replace(/`/g,'\\u0060')+'\n```';
@@ -109,9 +109,9 @@ function templateRoute(){
  try{
   const d=JSON.parse(decodeURIComponent(match[2]));
   if(typeof d.title!=='string'||d.title.length>150||!industryNames.includes(d.industry)||!Object.hasOwn(colors,d.theme)||!Array.isArray(d.blocks)||!d.blocks.length||d.blocks.length>12||!d.blocks.every(b=>b&&Object.hasOwn(kinds,b.kind)&&typeof b.label==='string'&&b.label.length<=60))throw Error();
-  const share=new URL(location.href);share.search='';share.hash='template='+match[2];
+  const share=new URL(location.href);share.search='?view=shared';share.hash='template='+match[2];
   panel.innerHTML=match[1]==='published'?
-   '<section class="receipt"><div class="success-mark" aria-hidden="true">✓</div><h1>Template published</h1><p>Anyone with the link can open <b>'+esc(d.title)+'</b>.</p><a class="publish-link" href="'+esc(share.href)+'">View template</a> <button id="copyShare">Copy link</button><p><a href="'+esc(marketplaceLink(d))+'">Submit to the marketplace</a></p><a href="#">Back to editor</a></section>':
+   '<section class="receipt"><div class="success-mark" aria-hidden="true">✓</div><h1>Template published</h1><p>Anyone with the link can open <b>'+esc(d.title)+'</b>.</p><a class="publish-link" href="'+esc(share.href)+'">View template</a> <button id="copyShare">Copy link</button><p><a href="#">Back to editor</a></p></section>':
    sheet(d)+'<p><a href="#">Open editor</a></p>';
   if($('#copyShare'))$('#copyShare').onclick=async()=>{try{await navigator.clipboard.writeText(share.href);$('#copyShare').textContent='Link copied'}catch{const input=document.createElement('input');input.value=share.href;panel.querySelector('.receipt').append(input);input.select()}};
  }catch{panel.innerHTML='<h1>This template link could not be opened</h1><a href="#">Back to editor</a>'}
